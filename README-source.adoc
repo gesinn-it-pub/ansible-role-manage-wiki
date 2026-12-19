@@ -114,6 +114,10 @@ Optional:
 | unset
 | Token for `docker login ghcr.io`. Without it the handler does not log in.
 
+| `manage_wiki_build_secret`
+| `false`
+| Pass `GH_API_TOKEN` to the image build as a BuildKit secret, for a Dockerfile that reads a private repository, see <<build-secret>>. Needs `GH_API_TOKEN`.
+
 | `WIKI_ADDITIONAL_PHP_TEMPLATES`
 | unset
 | List of names; `customization/<name>.php.j2` is rendered to `context/<name>.php`.
@@ -168,6 +172,31 @@ A `customization/Dockerfile.Custom.j2` is appended to the Dockerfile.
 
 The token and the password are handed over on stdin and the tasks are censored (`no_log`), so they appear neither in
 the process list nor in the Ansible output. Callers define a handler named `Restart wiki` that includes this file.
+
+[#build-secret]
+=== Build secret
+
+With `manage_wiki_build_secret: true` the build step gets `GH_API_TOKEN` as an environment variable, and only that step
+(handed over on stdin, so not on a command line and not in a file). The compose file of the caller declares the secret and the Dockerfile mounts it:
+
+[source,yaml]
+----
+services:
+  wiki:
+    build:
+      secrets: [GH_API_TOKEN]
+secrets:
+  GH_API_TOKEN:
+    environment: GH_API_TOKEN
+----
+
+[source,dockerfile]
+----
+RUN --mount=type=secret,id=GH_API_TOKEN \
+    TOKEN="$(cat /run/secrets/GH_API_TOKEN)" && ...
+----
+
+The step is censored while the variable is set, so a failing build shows no output. Without it nothing changes.
 
 [#ofelia]
 == Ofelia

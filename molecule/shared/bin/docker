@@ -10,6 +10,9 @@ case "$*" in
   *--password-stdin*)
     read -r secret
     echo "docker-login-stdin length=${#secret}" >> "$log" ;;
+  # build: record whether the build secret is in the environment, never its value
+  *" build "*)
+    echo "docker-build-secret length=${#GH_API_TOKEN}" >> "$log" ;;
   *showJobs.php*) echo "0" ;;
   # container lookup by name: FAKE_RUNNING_CONTAINERS lists the running ones
   "ps "*"name=^/"*)

@@ -17,16 +17,28 @@
 
 # -----------------------------------------------------------------------------
 
+# With manage_wiki_build_secret the token reaches this step on stdin and is exported as GH_API_TOKEN from there, so the
+# compose file of the caller can take the BuildKit secret from the environment. The environment keyword would not do:
+# Ansible puts it on the command line of the remote shell, where the process list and the -vvv output show it. stdin is
+# closed after the read, so no docker command consumes it. The task is censored in that case.
 - name: Restart Wiki | 2/6 (build & up)
   ansible.builtin.shell: |
-    set -eux
+    set -eu
+    {% if manage_wiki_build_secret | default(false) | bool %}
+    IFS= read -r GH_API_TOKEN
+    export GH_API_TOKEN
+    exec </dev/null
+    {% endif %}
+    set -x
     {{ docker_compose }} --profile=no-up pull
     {{ docker_compose }} build --no-cache --pull wiki
     {{ docker_compose }} up -d --force-recreate
   register: restart_2_result
   args:
     chdir: "{{ WIKI_INSTALLATION_PATH }}"
+    stdin: "{{ GH_API_TOKEN if (manage_wiki_build_secret | default(false) | bool) else omit }}"
   environment: "{{ proxy_env }}"
+  no_log: "{{ manage_wiki_build_secret | default(false) | bool }}"
   listen: Restart wiki
 
 # - name: Restart wiki 2/6 result

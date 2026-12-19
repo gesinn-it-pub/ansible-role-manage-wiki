@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](https://semver.org/) and
 
 ## [Unreleased]
 
+### Added
+- Add the optional variable `manage_wiki_build_secret` (default `false`). When set, the image build gets `GH_API_TOKEN` as an environment variable of that step only (handed over on stdin, not visible in the process list), so a Dockerfile can read a private repository through a BuildKit secret. The step is then censored (`no_log`)
+
 ## [3.0.1] - 2026-10-27
 
 Fixes the LDAP CA step on hosts that are not Debian or Ubuntu, e.g. Rocky Linux.

@@ -1,0 +1,27 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - ../shared/vars.yml
+  tasks:
+    - name: Read the docker call log
+      ansible.builtin.slurp:
+        src: /tmp/molecule-build-secret/docker.log
+      register: docker_log
+
+    - name: Read the log of the converge run, which ran with -vvv
+      ansible.builtin.slurp:
+        src: /tmp/molecule-build-secret-ansible.log
+      register: ansible_log
+
+    - name: Assert the build saw the token in its environment
+      ansible.builtin.assert:
+        that:
+          - "('docker-build-secret length=' ~ (GH_API_TOKEN | length)) in (docker_log.content | b64decode)"
+
+    - name: Assert the token reaches neither a docker command line nor the Ansible log
+      ansible.builtin.assert:
+        that:
+          - GH_API_TOKEN not in (docker_log.content | b64decode)
+          - GH_API_TOKEN not in (ansible_log.content | b64decode)
