@@ -11,6 +11,14 @@ provisioner:
     # the stubs for docker and update-ca-certificates shadow the real ones
     PATH: ${MOLECULE_SCENARIO_DIRECTORY}/../shared/bin:${PATH}
     FAKE_DOCKER_LOG: /tmp/molecule-${MOLECULE_SCENARIO_NAME}/docker.log
+    # -vvv and --diff show what an uncensored task would leak
+    ANSIBLE_VERBOSITY: "3"
+    ANSIBLE_DIFF_ALWAYS: "true"
+    ANSIBLE_LOG_PATH: /tmp/molecule-${MOLECULE_SCENARIO_NAME}-ansible.log
+    # the diff goes to stdout only; this callback copies it to a file the verifier can read
+    ANSIBLE_CALLBACK_PLUGINS: ${MOLECULE_SCENARIO_DIRECTORY}/../shared/callback_plugins
+    ANSIBLE_CALLBACKS_ENABLED: diff_to_file
+    DIFF_LOG: /tmp/molecule-${MOLECULE_SCENARIO_NAME}-diff.log
   inventory:
     hosts:
       all:
@@ -24,7 +32,7 @@ provisioner:
         TRAEFIK_INSTALLATION_PATH: "{{ scenario_root }}/traefik"
         WIKI_TLS_CERTIFICATE:
           crt: "-----BEGIN CERTIFICATE-----\nstub-crt\n-----END CERTIFICATE-----\n"
-          key: "-----BEGIN PRIVATE KEY-----\nstub-key\n-----END PRIVATE KEY-----\n"
+          key: "-----BEGIN PRIVATE KEY-----\ntls-key-secret-9d41\n-----END PRIVATE KEY-----\n"
   playbooks:
     destroy: ../shared/destroy.yml
   options:

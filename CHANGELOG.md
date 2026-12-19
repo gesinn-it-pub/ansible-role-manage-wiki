@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](https://semver.org/) and
 
 ## [Unreleased]
 
+### Security
+- Censor the task that writes the TLS private key (`no_log`). With `-vvv` or `--diff` the key appeared in the Ansible output
+
 ### Added
 - Add the optional variable `manage_wiki_build_secret` (default `false`). When set, the image build gets `GH_API_TOKEN` as an environment variable of that step only (handed over on stdin, not visible in the process list), so a Dockerfile can read a private repository through a BuildKit secret. The step is then censored (`no_log`)
 

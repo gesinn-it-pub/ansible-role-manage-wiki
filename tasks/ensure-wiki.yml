@@ -149,6 +149,7 @@
         content: "{{ WIKI_TLS_CERTIFICATE.key }}"
         dest: "{{ TRAEFIK_INSTALLATION_PATH }}/etc/certs/{{ WIKI_DOMAIN }}.key"
         mode: "0600"
+      no_log: true
       notify: Restart wiki
 
     - name: Ensure Wiki | Ensure TLS dynamic configuration

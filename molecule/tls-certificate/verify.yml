@@ -42,3 +42,19 @@
     - name: Assert the key content is the configured one
       ansible.builtin.assert:
         that: "(tls_key.content | b64decode) == WIKI_TLS_CERTIFICATE.key"
+
+    - name: Read the log and the diffs of the converge run, which ran with -vvv and --diff
+      ansible.builtin.slurp:
+        src: "/tmp/molecule-tls-certificate-{{ item }}.log"
+      register: converge_logs
+      loop:
+        - ansible
+        - diff
+
+    - name: Assert the private key is not written to the Ansible log or the diff
+      ansible.builtin.assert:
+        that: "'tls-key-secret-9d41' not in (item.content | b64decode)"
+        fail_msg: "The private key appears in the output of the converge run; the task needs no_log"
+      loop: "{{ converge_logs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
