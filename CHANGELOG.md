@@ -6,13 +6,18 @@ This project adheres to [Semantic Versioning](https://semver.org/) and
 
 ## [Unreleased]
 
-### Security
-- Censor the task that writes the TLS private key (`no_log`). With `-vvv` or `--diff` the key appeared in the Ansible output
-- Render `docker-compose.yml`, the context templates, the additional PHP templates and the merged Dockerfile with `diff: false`, so that `--diff` no longer prints secrets that these templates contain
+## [3.1.0] - 2026-12-19
+
+Lets the wiki image build read private repositories and keeps secrets out of the Ansible output. No variable changes
+its default, so you do not have to change anything when you update.
 
 ### Added
-- Add the optional variable `manage_wiki_rendered_file_mode` (default `0644`) for the mode of these rendered files, so that a caller whose templates contain secrets can set `0600`
-- Add the optional variable `manage_wiki_build_secret` (default `false`). When set, the image build gets `GH_API_TOKEN` as an environment variable of that step only (handed over on stdin, not visible in the process list), so a Dockerfile can read a private repository through a BuildKit secret. The step is then censored (`no_log`)
+- Add the optional variable `manage_wiki_build_secret` (default `false`). When set, the image build gets `GH_API_TOKEN` as a BuildKit secret, so a Dockerfile can read a private repository with `RUN --mount=type=secret,id=GH_API_TOKEN`. Declare the secret in your compose file; the token reaches only the build step, not the process list or the output [`d5586e1`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/d5586e1) ([#5](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/issues/5))
+- Add the optional variable `manage_wiki_rendered_file_mode` (default `0644`). Set it to `"0600"` when your templates contain secrets, so that only the owner can read the rendered files [`bb7bc54`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/bb7bc54)
+- Do not print the content of `docker-compose.yml`, the context templates, the additional PHP templates and the merged Dockerfile with `--diff`, because they may contain secrets [`bb7bc54`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/bb7bc54)
+
+### Fixed
+- Keep the TLS private key out of the Ansible output; with `-vvv` or `--diff` it was printed [`0928f36`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/0928f36)
 
 ## [3.0.1] - 2026-10-27
 
@@ -47,6 +52,7 @@ the GitHub token and the sysop password out of logs and the process list.
 - Do not fail `destroy-wiki` when the installation folder is already gone [`2a3d83b`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/2a3d83b)
 - Keep the GitHub token and the sysop password out of the process list and the Ansible output [`3d1cc67`](https://github.com/gesinn-it-pub/ansible-role-manage-wiki/commit/3d1cc67)
 
-[Unreleased]: https://github.com/gesinn-it-pub/ansible-role-manage-wiki/compare/3.0.1...HEAD
+[Unreleased]: https://github.com/gesinn-it-pub/ansible-role-manage-wiki/compare/3.1.0...HEAD
+[3.1.0]: https://github.com/gesinn-it-pub/ansible-role-manage-wiki/compare/3.0.1...3.1.0
 [3.0.1]: https://github.com/gesinn-it-pub/ansible-role-manage-wiki/compare/3.0.0...3.0.1
 [3.0.0]: https://github.com/gesinn-it-pub/ansible-role-manage-wiki/compare/2.5.1...3.0.0
