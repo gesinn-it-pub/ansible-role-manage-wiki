@@ -1,0 +1,24 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - ../shared/vars.yml
+  tasks:
+    - name: Create the customization folders of the wiki
+      ansible.builtin.file:
+        path: "{{ local_wiki_folder }}/customization/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - ""
+        - extra
+
+    - name: Create templates that contain a secret
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ local_wiki_folder }}/customization/{{ item.name }}"
+        mode: "0644"
+      loop:
+        - { name: Dockerfile.Custom.j2, content: "RUN echo {{ '{{' }} WIKI_DB_PASSWORD {{ '}}' }}\n" }
+        - { name: extra/LocalSettings.Extra.php.j2, content: "<?php $wgX = '{{ '{{' }} WIKI_DB_PASSWORD {{ '}}' }}';\n" }

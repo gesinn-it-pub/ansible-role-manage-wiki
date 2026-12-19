@@ -118,6 +118,10 @@ Optional:
 | `false`
 | Pass `GH_API_TOKEN` to the image build as a BuildKit secret, for a Dockerfile that reads a private repository, see <<build-secret>>. Needs `GH_API_TOKEN`.
 
+| `manage_wiki_rendered_file_mode`
+| `0644`
+| File mode of the rendered `docker-compose.yml`, the context templates, the additional PHP templates and the merged Dockerfile. Set it to `0600` if they contain secrets, see <<rendered-secrets>>.
+
 | `WIKI_ADDITIONAL_PHP_TEMPLATES`
 | unset
 | List of names; `customization/<name>.php.j2` is rendered to `context/<name>.php`.
@@ -172,6 +176,16 @@ A `customization/Dockerfile.Custom.j2` is appended to the Dockerfile.
 
 The token and the password are handed over on stdin and the tasks are censored (`no_log`), so they appear neither in
 the process list nor in the Ansible output. Callers define a handler named `Restart wiki` that includes this file.
+
+[#rendered-secrets]
+=== Secrets in rendered files
+
+The tasks that render `docker-compose.yml`, the context templates, the additional PHP templates and the merged Dockerfile
+run with `diff: false`, so `--diff` does not print their content. The mode stays `0644` by default, which every user of
+the host can read. If the templates contain passwords or keys, set `manage_wiki_rendered_file_mode: "0600"`. The role runs
+as root and Docker builds the context as root, so the files stay usable. A bind mount of such a file into a container
+that runs as another user must be readable by that user, so check the compose file before you tighten the mode. A secret
+in a Dockerfile or in a copied file ends up in the image layers; use <<build-secret>> for build time secrets.
 
 [#build-secret]
 === Build secret

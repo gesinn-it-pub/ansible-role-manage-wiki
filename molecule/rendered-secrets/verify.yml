@@ -1,0 +1,46 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - ../shared/vars.yml
+  tasks:
+    - name: Stat the rendered files
+      ansible.builtin.stat:
+        path: "{{ WIKI_INSTALLATION_PATH }}/{{ item }}"
+      register: rendered
+      loop:
+        - docker-compose.yml
+        - context/Dockerfile
+        - context/LocalSettings.Custom/LocalSettings.Custom.php
+        - context/extra/LocalSettings.Extra.php
+
+    - name: Assert the rendered files have the configured mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.mode == "0600"
+        fail_msg: "{{ item.item }} must exist with mode 0600"
+      loop: "{{ rendered.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read the log of the converge run, which ran with -vvv and --diff
+      ansible.builtin.slurp:
+        src: /tmp/molecule-rendered-secrets-ansible.log
+      register: ansible_log
+
+    - name: Read the diffs of the converge run
+      ansible.builtin.slurp:
+        src: /tmp/molecule-rendered-secrets-diff.log
+      register: diff_log
+
+    - name: Assert the secret is not written to the Ansible log
+      ansible.builtin.assert:
+        that: WIKI_DB_PASSWORD not in (ansible_log.content | b64decode)
+        fail_msg: "The content of a rendered file appears in the Ansible log"
+
+    - name: Assert the secret is not in the diff output
+      ansible.builtin.assert:
+        that: WIKI_DB_PASSWORD not in (diff_log.content | b64decode)
+        fail_msg: "The content of a rendered file appears in the diff; the task needs diff: false"

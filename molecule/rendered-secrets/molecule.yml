@@ -1,0 +1,40 @@
+---
+driver:
+  name: default
+
+platforms:
+  - name: instance
+
+provisioner:
+  name: ansible
+  env:
+    PATH: ${MOLECULE_SCENARIO_DIRECTORY}/../shared/bin:${PATH}
+    FAKE_DOCKER_LOG: /tmp/molecule-${MOLECULE_SCENARIO_NAME}/docker.log
+    # -vvv and --diff show what an uncensored task would leak into the log
+    ANSIBLE_VERBOSITY: "3"
+    ANSIBLE_DIFF_ALWAYS: "true"
+    ANSIBLE_LOG_PATH: /tmp/molecule-${MOLECULE_SCENARIO_NAME}-ansible.log
+    # the diff goes to stdout only; this callback copies it to a file the verifier can read
+    ANSIBLE_CALLBACK_PLUGINS: ${MOLECULE_SCENARIO_DIRECTORY}/../shared/callback_plugins
+    ANSIBLE_CALLBACKS_ENABLED: diff_to_file
+    DIFF_LOG: /tmp/molecule-${MOLECULE_SCENARIO_NAME}-diff.log
+  inventory:
+    hosts:
+      all:
+        hosts:
+          instance:
+            ansible_connection: local
+    group_vars:
+      all:
+        MW_RELEASE: "1.39"
+        WIKI_DB_PASSWORD: "db-secret-7c2e"
+        manage_wiki_rendered_file_mode: "0600"
+        WIKI_ADDITIONAL_PHP_TEMPLATES:
+          - extra/LocalSettings.Extra
+  playbooks:
+    destroy: ../shared/destroy.yml
+  options:
+    skip-tags: molecule_skip
+
+verifier:
+  name: ansible

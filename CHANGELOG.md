@@ -8,8 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/) and
 
 ### Security
 - Censor the task that writes the TLS private key (`no_log`). With `-vvv` or `--diff` the key appeared in the Ansible output
+- Render `docker-compose.yml`, the context templates, the additional PHP templates and the merged Dockerfile with `diff: false`, so that `--diff` no longer prints secrets that these templates contain
 
 ### Added
+- Add the optional variable `manage_wiki_rendered_file_mode` (default `0644`) for the mode of these rendered files, so that a caller whose templates contain secrets can set `0600`
 - Add the optional variable `manage_wiki_build_secret` (default `false`). When set, the image build gets `GH_API_TOKEN` as an environment variable of that step only (handed over on stdin, not visible in the process list), so a Dockerfile can read a private repository through a BuildKit secret. The step is then censored (`no_log`)
 
 ## [3.0.1] - 2026-10-27

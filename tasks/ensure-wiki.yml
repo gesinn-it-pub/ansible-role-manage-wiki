@@ -5,12 +5,17 @@
     state: directory
     mode: "0755"
 
+# The rendered files (compose file, context templates, additional PHP templates, merged Dockerfile) may contain secrets
+# such as passwords or keys. Their tasks set diff: false, so that --diff does not print them, and take their mode from
+# manage_wiki_rendered_file_mode (default 0644), so a caller can restrict them to the owner.
+
 # Ensure docker-compose.yml
 - name: Ensure Wiki | Ensure docker-compose.yml
   ansible.builtin.template:
     src: "{{ playbook_dir }}/../templates/wiki/{{ MW_RELEASE }}/docker-compose.yml.j2"
     dest: "{{ WIKI_INSTALLATION_PATH }}/docker-compose.yml"
-    mode: "0644"
+    mode: "{{ manage_wiki_rendered_file_mode | default('0644') }}"
+  diff: false
   notify: Restart wiki
 
 # Ensure Docker context base folders
@@ -59,7 +64,8 @@
   ansible.builtin.template:
     src: "{{ item.item.src }}"
     dest: "{{ item.item.dest }}"
-    mode: "0644"   # enforce deterministic file mode
+    mode: "{{ manage_wiki_rendered_file_mode | default('0644') }}"   # enforce deterministic file mode
+  diff: false
   when:
     - item.stat.exists
     - not (item.item.dest == WIKI_INSTALLATION_PATH ~ '/context/Dockerfile' and dockerfile_custom_stat.stat.exists)
@@ -109,7 +115,8 @@
   ansible.builtin.template:
     src: "{{ local_wiki_folder }}/customization/{{ item }}.php.j2"
     dest: "{{ WIKI_INSTALLATION_PATH }}/context/{{ item }}.php"
-    mode: "0644"
+    mode: "{{ manage_wiki_rendered_file_mode | default('0644') }}"
+  diff: false
   with_items: "{{ WIKI_ADDITIONAL_PHP_TEMPLATES }}"
   when: WIKI_ADDITIONAL_PHP_TEMPLATES is defined
   notify: Restart wiki
@@ -126,7 +133,8 @@
       {{ lookup('ansible.builtin.template', playbook_dir ~ '/../templates/wiki/' ~ MW_RELEASE ~ '/context/Dockerfile.j2')
       ~ lookup('ansible.builtin.template', local_wiki_folder ~ '/customization/Dockerfile.Custom.j2') }}
     dest: "{{ WIKI_INSTALLATION_PATH }}/context/Dockerfile"
-    mode: "0644"
+    mode: "{{ manage_wiki_rendered_file_mode | default('0644') }}"
+  diff: false
   when: dockerfile_custom_stat.stat.exists
   notify: Restart wiki
 

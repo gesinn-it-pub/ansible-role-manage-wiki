@@ -5,3 +5,5 @@ services:
   wiki:
     image: "{{ WIKI_IMAGE }}"
     container_name: "{{ WIKI_KEY }}"
+    environment:
+      DB_PASSWORD: "{{ WIKI_DB_PASSWORD | default('') }}"
